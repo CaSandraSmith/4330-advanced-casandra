@@ -25,3 +25,19 @@ export const DELETE_PET = gql`
     deletePet(id: $id)
   }
 `
+
+export const ME = gql`
+  query Me {
+    me { id email role }
+  }
+`
+
+export const LOGIN = gql`
+  mutation Login($email: String!, $password: String!) {
+    login(email: $email, password: $password) {
+      token
+      user { id email role }
+    }
+  }
+`
+

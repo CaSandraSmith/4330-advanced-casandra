@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@apollo/client/react";
 import { GET_PETS, ADD_PET, DELETE_PET } from "./queries.js";
+import Auth from "./Auth.jsx";
 
 export default function App() {
   const { data, loading, error } = useQuery(GET_PETS);
@@ -61,6 +62,7 @@ export default function App() {
 
   return (
     <main>
+      <Auth />
       <h1>Pets</h1>
       <form onSubmit={handleSubmit}>
         {addError && <p role="alert">Could not add pet: {addError.message}</p>}

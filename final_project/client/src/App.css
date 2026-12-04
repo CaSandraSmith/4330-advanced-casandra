@@ -1,0 +1,11 @@
+.user-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.75rem;
+    max-width: 34rem;
+    margin: 1rem auto 0;
+    font-family: 'Patrick Hand', 'Comic Sans MS', cursive;
+    font-size: 1.15rem;
+    color: #2b3a55;
+}

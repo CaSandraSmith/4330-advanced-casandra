@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router'
-import { gql, useQuery, useMutation } from '@apollo/client'
+import { gql } from '@apollo/client'
+import { useQuery, useMutation } from '@apollo/client/react'
 import './Home.css'
 
-const GET_USER = gql`
-    query GetUser($id: ID!) {
-        user(id: $id) {
+const GET_ME = gql`
+    query GetMe {
+        me {
             id
             username
             projects {
@@ -19,8 +20,8 @@ const GET_USER = gql`
 `
 
 const ADD_PROJECT = gql`
-    mutation AddProject($userId: ID!, $name: String!, $hobby: String!, $unit: Unit!, $goal: Float!) {
-        addProject(userId: $userId, name: $name, hobby: $hobby, unit: $unit, goal: $goal) {
+    mutation AddProject($name: String!, $hobby: String!, $unit: Unit!, $goal: Float!) {
+        addProject(name: $name, hobby: $hobby, unit: $unit, goal: $goal) {
             id
             name
             hobby
@@ -36,13 +37,10 @@ export default function Home({ user }) {
     const [goal, setGoal] = useState('')
     const [unit, setUnit] = useState(UNITS[0])
 
-    const { loading, error, data } = useQuery(GET_USER, {
-        variables: { id: user?.id },
-        skip: !user,
-    })
+    const { loading, error, data } = useQuery(GET_ME, { skip: !user })
 
     const [addProject, { loading: addingProject, error: addProjectError }] = useMutation(ADD_PROJECT, {
-        refetchQueries: ['GetUser'],
+        refetchQueries: ['GetMe'],
         onCompleted: () => {
             setProjectName('')
             setGoal('')
@@ -58,7 +56,6 @@ export default function Home({ user }) {
         if (!projectValid) return
         addProject({
             variables: {
-                userId: user.id,
                 name: projectName.trim(),
                 hobby: hobby.trim(),
                 unit,
@@ -70,15 +67,15 @@ export default function Home({ user }) {
     if (!user) return <Navigate to="/login" replace />
     if (loading) return <p className="pad-status">Loading ...</p>
     if (error) return <p className="pad-status">Couldn't load your projects: {error.message}</p>
-    if (!data.user) {
+    if (!data.me) {
         return (
             <p className="pad-status">
-                Couldn't find your account. <Link to="/login">Log in again</Link>
+                Your session has expired. <Link to="/login">Log in again</Link>
             </p>
         )
     }
 
-    const projects = data.user.projects
+    const projects = data.me.projects
     const hobbies = [...new Set(projects.map((project) => project.hobby))].sort((a, b) =>
         a.localeCompare(b)
     )

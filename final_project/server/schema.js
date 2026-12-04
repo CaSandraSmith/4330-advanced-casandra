@@ -30,14 +30,20 @@ type Session {
   note: String
 }
 
+type AuthPayload {
+  token: String!
+  user: User!
+}
+
 type Query {
-  user(id: ID!): User
+  me: User
   project(id: ID!): Project
 }
 
 type Mutation {
-  addUser(username: String!): User!
-  addProject(userId: ID!, name: String!, hobby: String!, unit: Unit!, goal: Float!): Project!
+  register(username: String!, password: String!): AuthPayload!
+  login(username: String!, password: String!): AuthPayload!
+  addProject(name: String!, hobby: String!, unit: Unit!, goal: Float!): Project!
   addSession(projectId: ID!, amount: Float!, date: String!, note: String): Session!
 }
 `

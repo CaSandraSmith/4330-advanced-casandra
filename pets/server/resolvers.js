@@ -3,6 +3,9 @@ import { GraphQLError } from 'graphql'
 import { signToken } from './auth.js'
 import { requireAuth, signToken, requireRole, requireOwnerOrAdmin } from './auth.js'
 
+const encodeCursor = (id) => Buffer.from(String(id)).toString('base64')
+const decodeCursor = (cursor) => Buffer.from(cursor, 'base64').toString('utf8')
+
 const resolvers = {
   Query: {
     me: (_, __, { user, User }) => (user ? User.findById(user.userId) : null),
@@ -11,6 +14,35 @@ const resolvers = {
     shelters: (_, __, { Shelter }) => Shelter.find().exec(),
     shelter: (_, { id }, { Shelter }) => Shelter.findById(id).exec(),
     createdBy: (pet, _, { User }) => (pet.createdBy ? User.findById(pet.createdBy) : null),
+    petsPage: async (_, { limit, offset }, { Pet }) => {
+      const safeLimit = Math.min(Math.max(limit, 1), 50)  // between 1 and 50
+      const [items, total] = await Promise.all([
+        Pet.find().sort({ name: 1, _id: 1 }).skip(offset).limit(safeLimit),
+        Pet.countDocuments(),
+      ])
+      return { items, total, hasMore: offset + items.length < total }
+    },
+    petsConnection: async (_, { first, after, species }, { Pet }) => {
+      const limit = Math.min(Math.max(first, 1), 50)
+      const filter = {}
+      if (species) filter.species = species
+      if (after) filter._id = { $gt: decodeCursor(after) }
+
+      // Ask for one extra to find out if there's a next page
+      const docs = await Pet.find(filter).sort({ _id: 1 }).limit(limit + 1)
+      const hasNextPage = docs.length > limit
+      const pets = docs.slice(0, limit)
+
+      const edges = pets.map(pet => ({ node: pet, cursor: encodeCursor(pet.id) }))
+
+      return {
+        edges,
+        pageInfo: {
+          hasNextPage,
+          endCursor: edges.length ? edges[edges.length - 1].cursor : null,
+        },
+      }
+    },
   },
   Mutation: {
     register: async (_, { email, password }, { User }) => {

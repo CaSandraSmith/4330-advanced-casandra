@@ -5,6 +5,9 @@ import { signToken, requireAuth, requireOwner } from './auth.js'
 const sumSessions = (project) =>
   project.sessions.reduce((sum, session) => sum + session.amount, 0)
 
+const encodeCursor = (id) => Buffer.from(String(id)).toString('base64')
+const decodeCursor = (cursor) => Buffer.from(cursor, 'base64').toString('utf8')
+
 const resolvers = {
   Query: {
     me: (_, __, { user, User }) => (user ? User.findById(user.userId).exec() : null),
@@ -14,6 +17,33 @@ const resolvers = {
       if (!project) return null
       requireOwner(context, project)
       return project
+    },
+    projectsConnection: async (_, { first, after }, context) => {
+      const user = requireAuth(context)
+      const limit = Math.min(Math.max(first, 1), 50)
+
+      const filter = { userId: user.userId }
+      if (after) filter._id = { $gt: decodeCursor(after) }
+
+      const docs = await context.Project.find(filter)
+        .sort({ _id: 1 })
+        .limit(limit + 1)
+        .exec()
+      const hasNextPage = docs.length > limit
+      const projects = docs.slice(0, limit)
+
+      const edges = projects.map((project) => ({
+        node: project,
+        cursor: encodeCursor(project.id),
+      }))
+
+      return {
+        edges,
+        pageInfo: {
+          hasNextPage,
+          endCursor: edges.length ? edges[edges.length - 1].cursor : null,
+        },
+      }
     },
   },
   Mutation: {

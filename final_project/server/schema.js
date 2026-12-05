@@ -30,6 +30,21 @@ type Session {
   note: String
 }
 
+type ProjectEdge {
+  node: Project!
+  cursor: String!
+}
+
+type PageInfo {
+  hasNextPage: Boolean!
+  endCursor: String
+}
+
+type ProjectConnection {
+  edges: [ProjectEdge!]!
+  pageInfo: PageInfo!
+}
+
 type AuthPayload {
   token: String!
   user: User!
@@ -38,6 +53,7 @@ type AuthPayload {
 type Query {
   me: User
   project(id: ID!): Project
+  projectsConnection(first: Int = 10, after: String): ProjectConnection!
 }
 
 type Mutation {

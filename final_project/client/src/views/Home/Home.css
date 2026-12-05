@@ -85,6 +85,11 @@
     text-decoration: underline;
 }
 
+.project-hobby {
+    font-size: 0.95rem;
+    opacity: 0.6;
+}
+
 .project-link:focus-visible,
 .hobby-input:focus-visible,
 .hobby-add:focus-visible {

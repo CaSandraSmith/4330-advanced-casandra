@@ -6,6 +6,7 @@ export const GET_PETS = gql`
       id
       name
       species
+      createdBy { id }
     }
   }
 `
@@ -16,6 +17,16 @@ export const ADD_PET = gql`
       id
       name
       species
+      createdBy { id }
+    }
+  }
+`
+
+export const UPDATE_PET = gql`
+  mutation UpdatePet($id: ID!, $name: String) {
+    updatePet(id: $id, name: $name) {
+      id
+      name
     }
   }
 `
@@ -41,6 +52,15 @@ export const LOGIN = gql`
   }
 `
 
+export const REGISTER = gql`
+  mutation Register($email: String!, $password: String!) {
+    register(email: $email, password: $password) {
+      token
+      user { id email role }
+    }
+  }
+`
+
 export const GET_PETS_PAGE = gql`
   query GetPetsPage($limit: Int!, $offset: Int!) {
     petsPage(limit: $limit, offset: $offset) {
@@ -60,5 +80,17 @@ export const GET_PETS_CONNECTION = gql`
       }
       pageInfo { hasNextPage endCursor }
     }
+  }
+`
+
+export const PET_ADDED = gql`
+  subscription OnPetAdded($species: String) {
+    petAdded(species: $species) { id name species createdBy { id } }
+  }
+`
+
+export const PET_DELETED = gql`
+  subscription OnPetDeleted {
+    petDeleted
   }
 `

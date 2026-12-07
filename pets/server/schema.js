@@ -47,6 +47,11 @@ type PetConnection {
   pageInfo: PageInfo!
 }
 
+type Subscription {
+  petAdded(species: String): Pet!
+  petDeleted: ID!
+}
+
 type Query {
   me: User
   pets: [Pet!]!

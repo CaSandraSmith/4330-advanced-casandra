@@ -1,10 +1,20 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@apollo/client/react";
-import { GET_PETS, ADD_PET, DELETE_PET } from "./queries.js";
+import { gql } from '@apollo/client'
+import { GET_PETS, ADD_PET, DELETE_PET, ME } from "./queries.js";
+import { usePetSubscriptions } from "./usePetSubscriptions.js";
 import Auth from "./Auth.jsx";
+import LiveActivityFeed from "./LiveActivity.jsx"
+import PetPages from "./PetPages.jsx"
+import PetFeed from "./PetFeed.jsx"
+import RenamePet from "./RenamePet.jsx"
 
 export default function App() {
+  usePetSubscriptions()
   const { data, loading, error } = useQuery(GET_PETS);
+  const { data: meData } = useQuery(ME);
+  const me = meData?.me;
+
   const [addPet, { error: addError }] = useMutation(ADD_PET, {
     update(cache, { data }) {
       cache.modify({
@@ -17,6 +27,7 @@ export default function App() {
                   id
                   name
                   species
+                  createdBy { id }
                 }
               `,
             });
@@ -48,12 +59,13 @@ export default function App() {
             id: `temp-${Date.now()}`,
             name,
             species,
+            createdBy: me ? { __typename: "User", id: me.id } : null,
           },
         },
       });
       setName("");
     } catch {
-
+      // addError is set; the optimistic pet has been removed
     }
   };
 
@@ -63,6 +75,9 @@ export default function App() {
   return (
     <main>
       <Auth />
+      <LiveActivityFeed />
+      <PetPages />
+      <PetFeed />
       <h1>Pets</h1>
       <form onSubmit={handleSubmit}>
         {addError && <p role="alert">Could not add pet: {addError.message}</p>}
@@ -82,21 +97,31 @@ export default function App() {
         <button>Add Pet</button>
       </form>
       <ul>
-        {data.pets.map((pet) => (
-          <li key={pet.id} style={{ opacity: pet.id.startsWith('temp-') ? 0.5 : 1 }}>
-            {pet.name} ({pet.species})
-            <button
-              onClick={() =>
-                deletePet({
-                  variables: { id: pet.id },
-                  optimisticResponse: { deletePet: true },
-                })
-              }
-            >
-              Delete
-            </button>
-          </li>
-        ))}
+        {data.pets.map((pet) => {
+          const isOwner = me && pet.createdBy?.id === me.id;
+          const isPending = pet.id.startsWith('temp-');
+          return (
+            <li key={pet.id} style={{ opacity: isPending ? 0.5 : 1 }}>
+              {pet.name} ({pet.species})
+              {isOwner && !isPending && (
+                <>
+                  {" "}
+                  <RenamePet pet={pet} />
+                  <button
+                    onClick={() =>
+                      deletePet({
+                        variables: { id: pet.id },
+                        optimisticResponse: { deletePet: true },
+                      })
+                    }
+                  >
+                    Delete
+                  </button>
+                </>
+              )}
+            </li>
+          );
+        })}
       </ul>
     </main>
   );

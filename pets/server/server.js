@@ -15,6 +15,7 @@ import Pet from './models/Pet.js'
 import Shelter from './models/Shelter.js'
 import User from './models/User.js'
 import { getUserFromToken } from './auth.js'
+import { createLoaders } from './loaders.js'
 
 await mongoose.connect(process.env.MONGO_URI)
 console.log('Connected to MongoDB')
@@ -34,6 +35,7 @@ const wsCleanup = useServer(
     context: async (ctx) => ({
       user: getUserFromToken(ctx.connectionParams?.authorization),
       ...models,
+      loaders: createLoaders(models),
     }),
   },
   wsServer
@@ -69,6 +71,7 @@ app.use(
     context: async ({ req }) => ({
       user: getUserFromToken(req.headers.authorization),
       ...models,
+      loaders: createLoaders(models),
     }),
   })
 )

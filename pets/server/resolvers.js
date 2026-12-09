@@ -105,14 +105,13 @@ const resolvers = {
     },
   },
   Pet: {
-    shelter: (pet, _, { Shelter }) => {
-      if (!pet.shelterId) return null
-      return Shelter.findById(pet.shelterId).exec()
-    },
-    createdBy: (pet, _, { User }) => (pet.createdBy ? User.findById(pet.createdBy).exec() : null),
+    shelter: (pet, _, { loaders }) =>
+      pet.shelterId ? loaders.shelterById.load(pet.shelterId.toString()) : null,
+    createdBy: (pet, _, { loaders }) =>
+      pet.createdBy ? loaders.userById.load(pet.createdBy.toString()) : null,
   },
   Shelter: {
-    pets: (shelter, _, { Pet }) => Pet.find({ shelterId: shelter.id }).exec(),
+    pets: (shelter, _, { loaders }) => loaders.petsByShelterId.load(shelter.id),
   },
   Subscription: {
     petAdded: {
